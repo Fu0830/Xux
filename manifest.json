@@ -1,0 +1,25 @@
+{
+  "id": "/Xux/",
+  "name": "小票机 · 结单小票生成器",
+  "short_name": "小票机",
+  "description": "把小票做成能收藏的样子：结单、心愿、祝福，随手就能出一张。",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "start_url": "/Xux/",
+  "scope": "/Xux/",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#fbeef3",
+  "theme_color": "#f7b8cd",
+  "categories": ["productivity", "utilities", "lifestyle"],
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "assets/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "开一张小票", "short_name": "小票", "url": "/Xux/", "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

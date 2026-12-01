@@ -2,12 +2,19 @@
 <html lang="zh-CN" data-night="off">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>小票机 · 结单小票生成器</title>
 <link rel="icon" type="image/png" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#f7b8cd">
+<meta name="theme-color" content="#f7b8cd" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b1a21" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="小票机">
+<meta name="application-name" content="小票机">
+<meta name="format-detection" content="telephone=no">
 <link rel="preconnect" href="https://miaoda.feishu.cn">
 <link rel="preconnect" href="https://sf3-scmcdn-cn.feishucdn.com" crossorigin>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Parisienne&amp;family=Noto+Serif+SC:wght@400;600&amp;display=swap">
@@ -52,7 +59,17 @@
 
 /* ================= 基础 ================= */
 *{ box-sizing: border-box; }
-html{ -webkit-text-size-adjust: 100%; }
+html{ -webkit-text-size-adjust: 100%; overscroll-behavior-y: none; }
+html,body{ -webkit-tap-highlight-color: transparent; }
+body{ overscroll-behavior-y: contain; }
+/* 独立窗口（添加到主屏幕）时占满屏幕，留出刘海与底部手势条 */
+@supports (padding: env(safe-area-inset-top)){
+  .topbar-inner{ padding-top: calc(10px + env(safe-area-inset-top)); padding-left: calc(16px + env(safe-area-inset-left)); padding-right: calc(16px + env(safe-area-inset-right)); }
+}
+@media (display-mode: standalone), (display-mode: fullscreen){
+  html,body{ height: 100%; }
+  body{ background-attachment: fixed; }
+}
 body{
   margin: 0;
   min-height: 100vh;
@@ -4541,6 +4558,15 @@ try { exports.GifWriter = GifWriter; exports.GifReader = GifReader } catch(e) {}
   bindStampSelect();
   refreshLogoUI();
   refreshBgUI();
+})();
+</script>
+<script>
+/* 注册离线壳：让「添加到主屏幕」后能真正像 App 一样全屏打开，断网也能看 */
+(function(){
+  if(!('serviceWorker' in navigator)) return;
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('sw.js', { scope: '/Xux/' }).catch(function(){});
+  });
 })();
 </script>
 </body>
