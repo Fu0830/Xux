@@ -3029,7 +3029,8 @@ try { exports.GifWriter = GifWriter; exports.GifReader = GifReader } catch(e) {}
     var editAmt = $('#editBalanceAmt'); if (editAmt) editAmt.value = '';
     var trAmt = $('#editTotalRechargeAmt'); if (trAmt) trAmt.value = '';
     var tcAmt = $('#editTotalConsumeAmt'); if (tcAmt) tcAmt.value = '';
-    if (card) syncDiscountFromCard(card);
+    /* 不在此处用卡片永久折扣回刷票面本次折扣：选卡/保存永久折扣/重置已各自同步，
+       否则出票后 renderWallet 会把手动临时改过的整单折扣重置回卡片默认值 */
     var cashMode = !card;
     var rechargeBtn = $('#rechargeBtn'), amt = $('#rechargeAmt');
     if (rechargeBtn) rechargeBtn.disabled = cashMode;
