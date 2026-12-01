@@ -2969,7 +2969,7 @@ try { exports.GifWriter = GifWriter; exports.GifReader = GifReader } catch(e) {}
     (c.consumptions || []).forEach(function (r) { s += num(r.amt); });
     return round2(s);
   }
-  function parsePct(v) { var r = parseFloat(v); if (!isFinite(r) || r <= 0) return 100; if (r <= 1) r = r * 100; return Math.min(100, Math.max(1, Math.round(r))); }
+  function parsePct(v) { var r = parseFloat(v); if (!isFinite(r) || r <= 0) return 100; if (r <= 1) r = r * 100; return Math.min(100, Math.max(1, r)); }
   function syncDiscountFromCard(card) { var d = (card && card.discount != null) ? String(card.discount) : '100'; state.discount = d; var el = $('#discount'); if (el) el.value = d; }
   function trimLedger() {
     state.cards.forEach(function (c) {
