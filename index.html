@@ -3479,6 +3479,7 @@ try { exports.GifWriter = GifWriter; exports.GifReader = GifReader } catch(e) {}
   var bgmPreset = -1;
   var bgmCtx = null, bgmDest = null, bgmSource = null;
   var audioEl = null, previewUrl = null, pvPlaying = false;
+  var pvCtx = null, pvNode = null;   /* 试听专用 WebAudio：不走 <audio>，安卓内置浏览器也能出声 */
 
   function ensureAudioEl() {
     if (!audioEl) audioEl = $('#bgmAudio');
@@ -3495,14 +3496,44 @@ try { exports.GifWriter = GifWriter; exports.GifReader = GifReader } catch(e) {}
     if (pvBtn) { pvBtn.hidden = !has; pvBtn.textContent = pvPlaying ? '暂停试听' : '试听'; }
   }
 
+  function stopPvNode() {
+    if (pvNode) { try { pvNode.stop(); } catch (e) {} try { pvNode.disconnect(); } catch (e) {} pvNode = null; }
+  }
+
+  /* 只停 <audio>，保留 URL（解码成功后还要用它兜底） */
+  function stopPreviewEl() {
+    var el = ensureAudioEl();
+    try { if (el) el.pause(); } catch (e) {}
+  }
+
   function stopPreview() {
+    stopPvNode();
     var el = ensureAudioEl();
     try { if (el) { el.pause(); el.removeAttribute('src'); el.load(); } } catch (e) {}
     if (previewUrl) { try { URL.revokeObjectURL(previewUrl); } catch (e) {} previewUrl = null; }
     pvPlaying = false;
   }
 
+  /* 用 WebAudio 直接播缓冲：小米/微信等内置浏览器对 <audio> 的 data:/blob: 地址经常不播 */
+  function playByCtx() {
+    if (!bgmBuffer) return false;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    try {
+      if (!pvCtx) pvCtx = new AC();
+      if (pvCtx.state === 'suspended' && pvCtx.resume) pvCtx.resume();
+      stopPvNode();
+      pvNode = pvCtx.createBufferSource();
+      pvNode.buffer = bgmBuffer;
+      pvNode.loop = true;
+      pvNode.connect(pvCtx.destination);
+      pvNode.start(0);
+      return true;
+    } catch (e) { pvNode = null; return false; }
+  }
+
   function playPreview() {
+    if (playByCtx()) { pvPlaying = true; refreshBgmUI(); return; }
     var el = ensureAudioEl();
     if (!el || !el.src) { pvPlaying = false; refreshBgmUI(); return; }
     el.loop = true;
@@ -3530,16 +3561,57 @@ try { exports.GifWriter = GifWriter; exports.GifReader = GifReader } catch(e) {}
 
   function loadPresetBgm(i) {
     var p = PRESET_BGMS[i]; if (!p) return;
-    var el = ensureAudioEl();
     stopPreview();
-    el.src = 'data:audio/mp4;base64,' + p.b64;
-    bgmPreset = i; bgmName = p.name;
-    refreshBgmUI(); playPreview();
+    bgmPreset = i; bgmName = p.name; bgmBuffer = null;
+    refreshBgmUI();
+
+    var u8;
     try {
-      var bin = atob(p.b64), ab = new ArrayBuffer(bin.length), u8 = new Uint8Array(ab);
+      var bin = atob(p.b64);
+      u8 = new Uint8Array(bin.length);
       for (var k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k);
-      _decodeBgm(ab, p.name, i);
-    } catch (e) { toast('预设 BGM 加载失败'); }
+    } catch (e) { toast('预设 BGM 加载失败'); return; }
+
+    /* 用 Blob URL 代替 data: —— 小米/夸克/微信内置浏览器对二十万字符的 data: 音频地址基本不播 */
+    try {
+      if (previewUrl) { try { URL.revokeObjectURL(previewUrl); } catch (e) {} }
+      previewUrl = URL.createObjectURL(new Blob([u8], { type: 'audio/mp4' }));
+      var el = ensureAudioEl();
+      if (el) el.src = previewUrl;
+    } catch (e) {}
+
+    decodeAndPlay(u8, p.name, i);
+  }
+
+  /* 解码后优先用 WebAudio 播放；解码失败才退回 <audio> */
+  function decodeAndPlay(u8, name, idx) {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { playPreview(); return; }
+    var tmp;
+    try { tmp = new AC(); } catch (e) { playPreview(); return; }
+    var ab;
+    try { ab = u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength); }
+    catch (e) { ab = u8.buffer; }
+
+    var settled = false;
+    function done(buf) {
+      if (settled) return; settled = true;
+      try { tmp.close(); } catch (e) {}
+      if (!buf) {
+        toast('音频解析失败，已改用系统播放器试听');
+        playPreview();
+        return;
+      }
+      bgmBuffer = buf; bgmName = name; bgmPreset = idx;
+      refreshBgmUI();
+      stopPreviewEl();
+      if (!playByCtx()) playPreview();
+      else { pvPlaying = true; refreshBgmUI(); }
+    }
+    try {
+      var maybe = tmp.decodeAudioData(ab, done, function () { done(null); });
+      if (maybe && maybe.then) maybe.then(done).catch(function () { done(null); });
+    } catch (e) { done(null); }
   }
 
   function loadBgmFile(file) {
